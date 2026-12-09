@@ -185,12 +185,16 @@ async def websocket_gateway(socket: WebSocket) -> None:
     hub: Realtime = state.realtime
     chat: Messaging = state.messaging
     monitor: SocketMonitor = state.socket_monitor
-    if socket.headers.get("origin") not in accounts.security.settings.allowed_frontend_origins:
+    protocols = socket.scope["subprotocols"]
+    uses_ticket = SOCKET_PROTOCOL in protocols
+    settings = accounts.security.settings
+    if socket.headers.get("origin") not in settings.allowed_frontend_origins and not (
+        settings.accepts_frontend_rewrites and uses_ticket
+    ):
         monitor.rejected += 1
         await socket.close(code=4403)
         return
-    protocols = socket.scope["subprotocols"]
-    if SOCKET_PROTOCOL in protocols:
+    if uses_ticket:
         tickets: SocketTickets = state.socket_tickets
         ticket = next(
             (offer.removeprefix(SOCKET_TICKET_PREFIX) for offer in protocols if offer.startswith(SOCKET_TICKET_PREFIX)),

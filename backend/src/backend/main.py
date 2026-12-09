@@ -65,10 +65,11 @@ def create_app() -> FastAPI:
     async def protect_browser_requests(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         is_api = request.url.path.startswith("/api/")
         origin = request.headers.get("origin")
-        # Cookies authenticate API calls. Mutations from other browser origins must be rejected,
-        # since CORS alone only controls whether a browser can read the response.
-        if is_api and request.method not in ("GET", "HEAD", "OPTIONS") and origin is not None and origin not in allowed_origins:
-            return JSONResponse(status_code=403, content={"detail": "Request origin is not allowed."})
+        if is_api and request.method not in ("GET", "HEAD", "OPTIONS") and origin is not None:
+            # Browsers set Fetch Metadata before the frontend's rewrite forwards the request.
+            frontend_rewrite = settings.accepts_frontend_rewrites and request.headers.get("sec-fetch-site") == "same-origin"
+            if origin not in allowed_origins and not frontend_rewrite:
+                return JSONResponse(status_code=403, content={"detail": "Request origin is not allowed."})
         response = await call_next(request)
         if is_api:
             response.headers["Cache-Control"] = "no-store"

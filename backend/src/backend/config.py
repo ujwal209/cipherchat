@@ -52,7 +52,7 @@ class Settings(BaseSettings):
             (self.frontend_url.query, self.frontend_url.fragment, self.frontend_url.username)
         ):
             raise ValueError("FRONTEND_URL must be an HTTP(S) origin")
-        if self.render_external_hostname == PRODUCTION_RENDER_HOST:
+        if self.accepts_frontend_rewrites:
             self.cookie_secure = True
             if self.frontend_url.scheme == "http":
                 self.frontend_url = AnyHttpUrl(PRODUCTION_FRONTEND_ORIGIN)
@@ -65,8 +65,12 @@ class Settings(BaseSettings):
         return str(self.frontend_url).rstrip("/")
 
     @property
+    def accepts_frontend_rewrites(self) -> bool:
+        return self.render_external_hostname == PRODUCTION_RENDER_HOST
+
+    @property
     def allowed_frontend_origins(self) -> list[str]:
-        if self.render_external_hostname == PRODUCTION_RENDER_HOST:
+        if self.accepts_frontend_rewrites:
             return list(dict.fromkeys((self.frontend_origin, PRODUCTION_FRONTEND_ORIGIN)))
         return [self.frontend_origin]
 
