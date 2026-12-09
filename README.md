@@ -42,6 +42,6 @@ The Free instance can take about a minute to respond after idling. [Render Free 
 
 3. Confirm `/api/health` works at the Vercel URL too. Use that same production URL for signup and sign-in. To exercise messaging, open Network Monitor after signing in and check that the WebSocket reaches the ready state and returns a latency sample.
 
-The backend allows one browser origin per deployment. Use a matching backend and `FRONTEND_URL` if you set up an authenticated Vercel preview.
+The existing Render service at `cipherchat-qkjh.onrender.com` also accepts `https://cipherchat-rosy-three.vercel.app` and requires secure session cookies. Other services authorize their configured `FRONTEND_URL`. Use a matching backend and `FRONTEND_URL` for an authenticated Vercel preview.
 
 The landing and authentication photography is original [generated imagery](docs/imagery.md).

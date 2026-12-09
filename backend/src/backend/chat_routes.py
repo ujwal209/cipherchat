@@ -185,7 +185,7 @@ async def websocket_gateway(socket: WebSocket) -> None:
     hub: Realtime = state.realtime
     chat: Messaging = state.messaging
     monitor: SocketMonitor = state.socket_monitor
-    if socket.headers.get("origin") != accounts.security.settings.frontend_origin:
+    if socket.headers.get("origin") not in accounts.security.settings.allowed_frontend_origins:
         monitor.rejected += 1
         await socket.close(code=4403)
         return

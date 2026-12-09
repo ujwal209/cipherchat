@@ -4,6 +4,9 @@ from ipaddress import IPv4Address
 from pydantic import AnyHttpUrl, Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+PRODUCTION_RENDER_HOST = "cipherchat-qkjh.onrender.com"
+PRODUCTION_FRONTEND_ORIGIN = "https://cipherchat-rosy-three.vercel.app"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -16,6 +19,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     frontend_url: AnyHttpUrl = AnyHttpUrl("http://localhost:3000")
     cookie_secure: bool = False
+    render_external_hostname: str = ""
     mail_relay_url: AnyHttpUrl | None = None
     mail_relay_key: SecretStr | None = None
     cloudinary_cloud_name: str | None = None
@@ -48,6 +52,10 @@ class Settings(BaseSettings):
             (self.frontend_url.query, self.frontend_url.fragment, self.frontend_url.username)
         ):
             raise ValueError("FRONTEND_URL must be an HTTP(S) origin")
+        if self.render_external_hostname == PRODUCTION_RENDER_HOST:
+            self.cookie_secure = True
+            if self.frontend_url.scheme == "http":
+                self.frontend_url = AnyHttpUrl(PRODUCTION_FRONTEND_ORIGIN)
         if self.frontend_url.scheme == "https" and not self.cookie_secure:
             raise ValueError("COOKIE_SECURE must be true for an HTTPS frontend")
         return self
@@ -55,6 +63,12 @@ class Settings(BaseSettings):
     @property
     def frontend_origin(self) -> str:
         return str(self.frontend_url).rstrip("/")
+
+    @property
+    def allowed_frontend_origins(self) -> list[str]:
+        if self.render_external_hostname == PRODUCTION_RENDER_HOST:
+            return list(dict.fromkeys((self.frontend_origin, PRODUCTION_FRONTEND_ORIGIN)))
+        return [self.frontend_origin]
 
     @property
     def mail_enabled(self) -> bool:

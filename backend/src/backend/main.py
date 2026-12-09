@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 def create_app() -> FastAPI:
     settings = load_settings()
+    allowed_origins = settings.allowed_frontend_origins
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -66,7 +67,7 @@ def create_app() -> FastAPI:
         origin = request.headers.get("origin")
         # Cookies authenticate API calls. Mutations from other browser origins must be rejected,
         # since CORS alone only controls whether a browser can read the response.
-        if is_api and request.method not in ("GET", "HEAD", "OPTIONS") and origin is not None and origin != settings.frontend_origin:
+        if is_api and request.method not in ("GET", "HEAD", "OPTIONS") and origin is not None and origin not in allowed_origins:
             return JSONResponse(status_code=403, content={"detail": "Request origin is not allowed."})
         response = await call_next(request)
         if is_api:
@@ -85,7 +86,7 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=503, content={"detail": "The account service is temporarily unavailable."})
 
     application.add_middleware(
-        CORSMiddleware, allow_origins=[settings.frontend_origin], allow_credentials=True,
+        CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type"],
     )
     application.include_router(router)
