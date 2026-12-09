@@ -21,7 +21,7 @@ from .media import Media
 from .media_routes import router as media_router
 from .messaging import Messaging
 from .network import SocketMonitor, router as network_router
-from .realtime import Realtime
+from .realtime import Realtime, SocketTickets
 from .repositories import AccountRepository
 from .routes import router
 from .security import Security
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
             application.state.accounts = Accounts(AccountRepository(database), Security(settings), AccountMailer(settings, http))
             application.state.media = Media(settings, database, http)
             application.state.realtime = hub = Realtime()
+            application.state.socket_tickets = SocketTickets()
             application.state.socket_monitor = SocketMonitor()
             application.state.messaging = messaging = Messaging(database, hub.online)
             application.state.calling = calling = Calling(messaging, hub, settings)

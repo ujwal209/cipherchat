@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: cipherchat-api
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: backend
+    buildCommand: uv sync --locked --no-dev
+    startCommand: uv run --no-sync uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1 --ws-max-size 65536
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.14"
+      - key: UV_VERSION
+        value: "0.12.5"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: FRONTEND_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

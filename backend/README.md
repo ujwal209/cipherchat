@@ -18,7 +18,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Use `http://localhost:3000` for the browser. Keep the frontend URL and API URL on the same site so the browser accepts the session cookies. Configure `FRONTEND_URL` with the exact frontend origin when using a different host or port. A deployed frontend defaults to same-origin `/api` requests, including the WebSocket upgrade. Set `VITE_API_URL` if FastAPI is served at a separate same-site origin. For HTTPS deployments, set `COOKIE_SECURE=true` and expose the API over HTTPS.
+Use `http://localhost:3000` for the browser. Configure `FRONTEND_URL` with the exact frontend origin when using a different host or port. For the [Render and Vercel deployment](../README.md#deploy-to-render-and-vercel), HTTP requests go through a same-origin rewrite and the browser uses a one-time ticket to open the WebSocket directly to Render. For a separate same-site API outside Vercel, set `VITE_API_URL` to its origin. Use `COOKIE_SECURE=true` with HTTPS.
 
 The browser uses `/api/ws` for chat events. FastAPI authenticates the browser connection, forwards send, typing, and receipt events over the private TCP connection, and pushes the returned events to the authorized participants. Keep the API at one worker while gateway subscriptions live in the same process.
 

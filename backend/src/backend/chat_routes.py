@@ -16,7 +16,7 @@ from .chat_models import (
 from .database import Document
 from .messaging import Messaging
 from .network import SocketMonitor
-from .realtime import Realtime, Subscriber
+from .realtime import SOCKET_PROTOCOL, SOCKET_TICKET_PREFIX, Realtime, SocketTickets, Subscriber
 from .routes import AccountService, CurrentUser, throttle
 from .security import ACCESS_COOKIE, now_utc
 from .tcp import TcpGateway
@@ -170,6 +170,14 @@ async def presence(subscriber: Subscriber, chat: Messaging, hub: Realtime, onlin
         return
 
 
+@router.post("/ws/ticket")
+async def issue_socket_ticket(request: Request, accounts: AccountService) -> dict[str, str]:
+    token = request.cookies.get(ACCESS_COOKIE, "")
+    await accounts.get_user(token)
+    tickets: SocketTickets = request.app.state.socket_tickets
+    return {"ticket": tickets.issue(token)}
+
+
 @router.websocket("/ws")
 async def websocket_gateway(socket: WebSocket) -> None:
     state = socket.app.state
@@ -181,8 +189,18 @@ async def websocket_gateway(socket: WebSocket) -> None:
         monitor.rejected += 1
         await socket.close(code=4403)
         return
-    await socket.accept()
-    token = socket.cookies.get(ACCESS_COOKIE)
+    protocols = socket.scope["subprotocols"]
+    if SOCKET_PROTOCOL in protocols:
+        tickets: SocketTickets = state.socket_tickets
+        ticket = next(
+            (offer.removeprefix(SOCKET_TICKET_PREFIX) for offer in protocols if offer.startswith(SOCKET_TICKET_PREFIX)),
+            "",
+        )
+        token = tickets.consume(ticket)
+        await socket.accept(subprotocol=SOCKET_PROTOCOL)
+    else:
+        await socket.accept()
+        token = socket.cookies.get(ACCESS_COOKIE)
     try:
         user = await accounts.get_user(token)
     except HTTPException:

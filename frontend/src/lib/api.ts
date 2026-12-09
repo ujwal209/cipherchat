@@ -1,8 +1,14 @@
 import axios from "axios";
 
+declare const __RENDER_API_ORIGIN__: string;
+
+export const renderApiOrigin = __RENDER_API_ORIGIN__;
+
 // The account API keeps session credentials in HTTP-only cookies.
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL?.trim() || (import.meta.env.DEV ? "http://localhost:8000" : undefined),
+  baseURL: renderApiOrigin
+    ? undefined
+    : import.meta.env.VITE_API_URL?.trim() || (import.meta.env.DEV ? "http://localhost:8000" : undefined),
   timeout: 10_000,
   withCredentials: true,
 });

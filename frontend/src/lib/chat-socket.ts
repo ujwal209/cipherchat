@@ -1,5 +1,5 @@
-import { accountApi, isSignedOut } from "./account-api";
-import { api } from "./api";
+import { accountApi, isSignedOut, withSession } from "./account-api";
+import { api, renderApiOrigin } from "./api";
 import { displayMessage, type ClientEvent, type SendEvent, type ServerEvent } from "./chat-api";
 import type { Message } from "./models";
 import type { BrowserSocketEvent } from "./network-api";
@@ -15,9 +15,10 @@ export function connectChat(callbacks: {
   signedOut: () => void;
   trace: (event: BrowserSocketEvent) => void;
 }) {
-  const base = new URL("/api/ws", api.defaults.baseURL || window.location.origin);
+  const base = new URL("/api/ws", renderApiOrigin || api.defaults.baseURL || window.location.origin);
   base.protocol = base.protocol === "https:" ? "wss:" : "ws:";
   const pending = new Map<string, PendingMessage>();
+  const ticketRequests = new AbortController();
   let socket: WebSocket | undefined;
   let stopped = false;
   let ready = false;
@@ -45,11 +46,39 @@ export function connectChat(callbacks: {
     process(request);
   }
 
-  function dial() {
+  function scheduleRetry() {
+    if (stopped) return;
+    log("browser.retry_scheduled", { elapsed_ms: delay });
+    retry = window.setTimeout(dial, delay);
+    delay = Math.min(delay * 2, 15_000);
+  }
+
+  async function dial() {
     if (stopped) return;
     callbacks.status("connecting");
+    let protocols: string[] | undefined;
+    if (renderApiOrigin) {
+      log("browser.ticket_requested");
+      try {
+        const { data } = await withSession(() => api.post<{ ticket: string }>("/api/ws/ticket", undefined, {
+          signal: ticketRequests.signal,
+        }));
+        if (typeof data?.ticket !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(data.ticket)) {
+          throw new Error("The service did not issue a WebSocket ticket.");
+        }
+        protocols = ["cipherchat.v1", `ticket.${data.ticket}`];
+      } catch (failure) {
+        if (stopped) return;
+        log("browser.ticket_failed", { level: "warning" });
+        callbacks.status("disconnected");
+        if (isSignedOut(failure)) callbacks.signedOut();
+        else scheduleRetry();
+        return;
+      }
+    }
+    if (stopped) return;
     log("browser.connecting");
-    socket = new WebSocket(base);
+    socket = new WebSocket(base, protocols);
     socket.onopen = () => log("browser.open");
     socket.onerror = () => log("browser.error", { level: "warning" });
     socket.onmessage = event => {
@@ -85,17 +114,13 @@ export function connectChat(callbacks: {
         try {
           await accountApi.restore();
         } catch (failure) {
-          if (isSignedOut(failure)) {
+          if (!stopped && isSignedOut(failure)) {
             callbacks.signedOut();
             return;
           }
         }
       }
-      if (!stopped) {
-        log("browser.retry_scheduled", { elapsed_ms: delay });
-        retry = window.setTimeout(dial, delay);
-        delay = Math.min(delay * 2, 15_000);
-      }
+      scheduleRetry();
     };
   }
 
@@ -142,6 +167,7 @@ export function connectChat(callbacks: {
     close() {
       stopped = true;
       ready = false;
+      ticketRequests.abort();
       window.clearTimeout(retry);
       finishProbe(request => request.reject(new Error("The connection closed before it replied.")));
       for (const id of pending.keys()) settle(id, request => request.reject(new Error("Socket closed")));
