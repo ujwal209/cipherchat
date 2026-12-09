@@ -38,12 +38,7 @@ The Free instance can take about a minute to respond after idling. [Render Free 
 ### Vercel frontend
 
 1. Import the same GitHub repository, set the root directory to `frontend`, and select TanStack Start with Node.js 24.x. Leave the build and output directory settings on their framework defaults. [Vercel TanStack Start guide](https://vercel.com/kb/guide/deploy-a-tanstack-start-app-to-vercel)
-2. Set these environment variables for Production and deploy. Leave the Install Command on its default so Corepack selects the project's pinned `pnpm` version. [Vercel package manager settings](https://vercel.com/docs/builds/configure-a-build#corepack)
-
-   | Variable | Value |
-   | --- | --- |
-   | `ENABLE_EXPERIMENTAL_COREPACK` | `1` |
-   | `RENDER_API_ORIGIN` | Your Render URL, such as `https://your-service.onrender.com`, without an `/api` suffix |
+2. Set `ENABLE_EXPERIMENTAL_COREPACK=1` and leave the Install Command on its default so Corepack selects the pinned `pnpm` version. Vercel builds use `https://cipherchat-qkjh.onrender.com` by default. If you use a different Render service, set `RENDER_API_ORIGIN` to its HTTPS origin without an `/api` suffix. [Vercel package manager settings](https://vercel.com/docs/builds/configure-a-build#corepack)
 
 3. Confirm `/api/health` works at the Vercel URL too. Use that same production URL for signup and sign-in. To exercise messaging, open Network Monitor after signing in and check that the WebSocket reaches the ready state and returns a latency sample.
 
