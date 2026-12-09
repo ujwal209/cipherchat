@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+!.env.*.example
+node_modules/
+.venv/
+.output/
+.tanstack/
+.nitro/
+dist/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo

@@ -1,0 +1,30 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "CipherChat HTTP API"
+readme = "README.md"
+authors = [
+    { name = "ujwal209", email = "easynetcraft@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "cloudinary>=1.47.0",
+    "email-validator>=2.2",
+    "emoji>=2.16.0",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "pwdlib[argon2]>=0.2",
+    "pydantic-settings>=2.7",
+    "pyjwt>=2.10",
+    "pymongo>=4.13",
+    "python-multipart>=0.0.34",
+    "uvicorn>=0.34",
+    "websockets>=15",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
